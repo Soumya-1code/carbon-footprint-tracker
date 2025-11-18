@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carbon Footprint Tracker</title>
+  <style>
+    :root{
+      --bg:#f6faf7; --card:#ffffff; --muted:#6b7280; --accent:#0f766e;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{margin:0;background:var(--bg);color:#0f172a;line-height:1.45}
+    header{background:linear-gradient(90deg,#e6fffa,#ecfeff);padding:28px 18px;border-bottom:1px solid rgba(15,23,42,0.04)}
+    .wrap{max-width:980px;margin:18px auto;padding:0 18px}
+    h1{margin:0;font-size:20px;color:var(--accent)}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:14px}
+    .grid{display:grid;gap:16px;grid-template-columns:1fr 380px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(12,17,23,0.04)}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#0f172a}
+    input[type="number"], select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e6eef0;font-size:14px;box-sizing:border-box}
+    .row{display:flex;gap:12px}
+    .small{font-size:12px;color:var(--muted)}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    .result-number{font-size:28px;font-weight:700;color:#064e45}
+    ul.tips{padding-left:18px;margin:8px 0}
+    .bar{height:12px;background:#e6f7f3;border-radius:999px;overflow:hidden;margin-top:8px}
+    .bar > i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#34d399);width:0%}
+    footer{margin:24px 0;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:900px){ .grid{grid-template-columns:1fr} .card{padding:14px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Carbon Footprint Tracker</h1>
+      <p class="lead">Estimate your annual CO₂ emissions from travel, electricity, food and waste. Quick, private and editable.</p>
+    </div>
+  </header>
+
+  <main class="wrap" style="margin-top:20px;">
+    <div class="grid">
+      <!-- Left: Inputs -->
+      <section class="card" aria-labelledby="inputsTitle">
+        <h2 id="inputsTitle" style="margin-top:0;font-size:16px">Your information</h2>
+
+        <div style="margin-top:8px">
+          <label>Driving / Car — km per week</label>
+          <input id="carKmWeek" type="number" min="0" value="120" />
+
+          <div style="margin-top:12px">
+            <label>Car fuel efficiency (L / 100 km) — average</label>
+            <input id="carLper100" type="number" min="0" step="0.1" value="7.0" />
+            <p class="small">Use 0 for fully electric (then electricity will account for charging).</p>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Public transport — km per week</label>
+            <input id="ptKmWeek" type="number" min="0" value="40" />
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Flights per year (short/long) — e.g. short: 1, long: 0</label>
+            <div class="row" style="margin-top:6px">
+              <input id="flightsShort" type="number" min="0" value="1" />
+              <input id="flightsLong" type="number" min="0" value="0" />
+            </div>
+            <p class="small">Short < 4 hours, Long > 4 hours. Flights add a lot of emissions.</p>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Electricity usage — kWh / month</label>
+            <input id="kwhMonth" type="number" min="0" value="220" />
+            <p class="small">If you have a smart meter or bill, use that value.</p>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Diet</label>
+            <select id="diet">
+              <option value="1.0">Average omnivore</option>
+              <option value="0.7">Low-meat / pescatarian</option>
+              <option value="0.5">Vegetarian</option>
+              <option value="0.35">Vegan</option>
+            </select>
+            <p class="small">Diet factor scales food-related emissions; these are approximate.</p>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Waste & recycling</label>
+            <select id="waste">
+              <option value="1.0">Low recycling</option>
+              <option value="0.8">Average recycling</option>
+              <option value="0.6">High recycling / composting</option>
+            </select>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+            <button id="calcBtn">Calculate footprint</button>
+            <button id="resetBtn" style="background:#e6eef0;color:#064e45">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Results -->
+      <aside class="card" aria-labelledby="resultsTitle">
+        <h2 id="resultsTitle" style="margin-top:0;font-size:16px">Estimated annual footprint</h2>
+        <div style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">You (annual)</div>
+            <div class="result-number" id="totalKg">— kg CO₂e</div>
+          </div>
+
+          <div class="bar" aria-hidden>
+            <i id="barFill"></i>
+          </div>
+
+          <div style="margin-top:12px">
+            <strong>Breakdown</strong>
+            <ul style="padding-left:18px;margin:8px 0" id="breakdown">
+              <li>Transport: — kg</li>
+              <li>Electricity: — kg</li>
+              <li>Flights: — kg</li>
+              <li>Food & waste: — kg</li>
+            </ul>
+          </div>
+
+          <div style="margin-top:10px">
+            <strong>Quick tips</strong>
+            <ul class="tips">
+              <li>Reduce car use & try carpooling or public transport.</li>
+              <li>Switch to a greener electricity tariff (renewables) or improve efficiency.</li>
+              <li>Eat more plant-based meals to lower food emissions.</li>
+              <li>Fly less and combine trips when possible.</li>
+            </ul>
+          </div>
+
+          <div style="margin-top:10px">
+            <button id="saveCsv">Download CSV</button>
+          </div>
+
+          <p class="small" style="margin-top:10px">Note: results are rough estimates using commonly-used average emission factors. Edit the JS constants to use local factors for more accuracy.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Built with ❤ — copy this file to your Replit project as <code>index.html</code> and run the static site.
+    </footer>
+  </main>
+
+  <script>
+    // ---------- EMISSION FACTORS (estimates, kg CO2e units) ----------
+    // Adjust as needed for local accuracy.
+    const FACTORS = {
+      gasoline_kg_per_liter: 2.31,          // kg CO2 per liter gasoline burned
+      diesel_kg_per_liter: 2.68,           // diesel
+      avg_petrol_l_per_100km: 7.0,         // placeholder default (editable by user)
+      public_transport_kg_per_km: 0.05,    // tram/bus/train average per km per passenger
+      electricity_kg_per_kwh: 0.45,        // grid average kgCO2 / kWh (varies by country)
+      flight_short_kg: 250,                // per short flight per passenger (round trip) - rough
+      flight_long_kg: 1100,                // per long flight per passenger (round trip) - rough
+      food_base_kg_per_year: 1500          // baseline food footprint per year for average omnivore (kg CO2e)
+    };
+
+    // Helper: format numbers
+    function fmt(n){ return Number(n).toLocaleString(undefined, {maximumFractionDigits:0}) }
+
+    // DOM elements
+    const el = id => document.getElementById(id);
+    const carKmWeek = el('carKmWeek'), carLper100 = el('carLper100');
+    const ptKmWeek = el('ptKmWeek'), flightsShort = el('flightsShort'), flightsLong = el('flightsLong');
+    const kwhMonth = el('kwhMonth'), diet = el('diet'), waste = el('waste');
+    const calcBtn = el('calcBtn'), resetBtn = el('resetBtn');
+    const totalKg = el('totalKg'), breakdown = el('breakdown'), barFill = el('barFill');
+    const saveCsv = el('saveCsv');
+
+    function calculate(){
+      // Transport: car fuel-based
+      const car_km_per_year = Number(carKmWeek.value || 0) * 52;
+      const l_per_100 = Number(carLper100.value || FACTORS.avg_petrol_l_per_100km);
+      let car_liters_year = 0;
+      if (l_per_100 > 0) car_liters_year = (car_km_per_year * l_per_100) / 100;
+      // assume petrol
+      const car_transport_kg = car_liters_year * FACTORS.gasoline_kg_per_liter;
+
+      // Public transport
+      const pt_km_per_year = Number(ptKmWeek.value || 0) * 52;
+      const pt_kg = pt_km_per_year * FACTORS.public_transport_kg_per_km;
+
+      const transportKg = car_transport_kg + pt_kg;
+
+      // Flights
+      const flights_short = Number(flightsShort.value || 0);
+      const flights_long = Number(flightsLong.value || 0);
+      const flightsKg = (flights_short * FACTORS.flight_short_kg) + (flights_long * FACTORS.flight_long_kg);
+
+      // Electricity
+      const kwh_year = Number(kwhMonth.value || 0) * 12;
+      const elecKg = kwh_year * FACTORS.electricity_kg_per_kwh;
+
+      // Food & waste (diet and recycling)
+      const dietFactor = Number(diet.value);
+      const wasteFactor = Number(waste.value);
+      const foodKg = FACTORS.food_base_kg_per_year * dietFactor * wasteFactor;
+
+      // Total
+      const total = transportKg + flightsKg + elecKg + foodKg;
+
+      // Update UI
+      totalKg.textContent = fmt(total) + " kg CO₂e";
+      // simple progress bar: map 0..20000 kg to 0..100%
+      const pct = Math.min(100, Math.round((total / 20000) * 100));
+      barFill.style.width = pct + '%';
+
+      // breakdown
+      breakdown.innerHTML = `
+        <li>Transport (car + public): ${fmt(transportKg)} kg</li>
+        <li>Electricity (home): ${fmt(elecKg)} kg</li>
+        <li>Flights: ${fmt(flightsKg)} kg</li>
+        <li>Food & waste: ${fmt(foodKg)} kg</li>
+      `;
+      return {
+        total, transportKg, elecKg, flightsKg, foodKg, kwh_year, car_km_per_year, pt_km_per_year
+      };
+    }
+
+    calcBtn.addEventListener('click', () => {
+      calculate();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      carKmWeek.value = 120;
+      carLper100.value = 7.0;
+      ptKmWeek.value = 40;
+      flightsShort.value = 1;
+      flightsLong.value = 0;
+      kwhMonth.value = 220;
+      diet.value = "1.0";
+      waste.value = "1.0";
+      calculate();
+    });
+
+    // CSV export
+    saveCsv.addEventListener('click', () => {
+      const res = calculate();
+      const rows = [
+        ['metric','value'],
+        ['total_kgCO2e', Math.round(res.total)],
+        ['transport_kgCO2e', Math.round(res.transportKg)],
+        ['electricity_kgCO2e', Math.round(res.elecKg)],
+        ['flights_kgCO2e', Math.round(res.flightsKg)],
+        ['food_waste_kgCO2e', Math.round(res.foodKg)],
+        ['kwh_year', Math.round(res.kwh_year)],
+        ['car_km_year', Math.round(res.car_km_per_year)],
+        ['public_km_year', Math.round(res.pt_km_per_year)],
+        ['generated_at', new Date().toISOString()]
+      ];
+      const csv = rows.map(r => r.map(v => "${String(v).replace(/"/g,'""')}").join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'footprint.csv'; document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 500);
+    });
+
+    // initial calc
+    calculate();
+  </script>
+</body>
+</html>
